@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📋 Vendor Return</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docxtemplater/3.42.0/docxtemplater.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pizzip/3.1.4/pizzip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f3f4f6; padding: 16px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; }
+        .header { background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); color: white; padding: 24px; }
+        .header h1 { font-size: 28px; margin-bottom: 8px; }
+        .header p { color: #bfdbfe; }
+        .section { padding: 24px; border-bottom: 2px solid #e5e7eb; }
+        .section h2 { font-size: 22px; color: #1f2937; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #3b82f6; }
+        .dynamic-field { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+        .dynamic-field input { flex: 1; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+        .dynamic-field input.label { flex: 0.4; background: #f3f4f6; font-weight: 500; }
+        .dynamic-field input.value { flex: 0.6; }
+        .add-field-btn { background: #10b981; color: white; padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+        .add-field-btn:hover { background: #059669; }
+        .remove-field-btn { background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; background: #f9fafb; padding: 16px; border-radius: 8px; margin-bottom: 12px; }
+        .toggle-row label { font-weight: 500; color: #374151; }
+        .toggle-control { display: flex; align-items: center; gap: 12px; }
+        .toggle-control span { font-size: 14px; font-weight: 500; }
+        .toggle-control span.no { color: #dc2626; }
+        .toggle-control span.yes { color: #16a34a; }
+        .toggle-control span.inactive { color: #9ca3af; }
+        .toggle-switch { position: relative; width: 56px; height: 28px; background: #dc2626; border-radius: 14px; cursor: pointer; transition: background 0.3s; }
+        .toggle-switch.active { background: #16a34a; }
+        .toggle-switch .slider { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: transform 0.3s; }
+        .toggle-switch.active .slider { transform: translateX(28px); }
+        .input-group { margin-bottom: 16px; }
+        .input-group label { display: block; font-weight: 500; color: #374151; margin-bottom: 8px; }
+        .input-group input, .input-group textarea { width: 100%; padding: 10px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+        .input-group input:focus, .input-group textarea:focus { outline: none; border-color: #3b82f6; }
+        .input-group small { color: #6b7280; display: block; margin-top: 4px; font-size: 12px; }
+        .btn { padding: 12px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; font-size: 14px; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-success { background: #16a34a; color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: #dc2626; color: white; padding: 6px 10px; font-size: 18px; }
+        .btn-danger:hover { background: #b91c1c; }
+        .file-upload-btn { position: relative; overflow: hidden; }
+        .file-upload-btn input[type="file"] { position: absolute; left: -9999px; }
+        .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+        .photo-item { position: relative; }
+        .photo-item img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; }
+        .photo-item .file-name { font-size: 10px; color: #6b7280; text-align: center; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .photo-item .delete-btn { position: absolute; top: 4px; right: 4px; background: #dc2626; color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .scanner-section { background: #d1fae5; border: 2px solid #6ee7b7; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+        .scanner-input { display: flex; gap: 8px; margin-bottom: 16px; }
+        .scanner-input input { flex: 1; padding: 12px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+        .total-counter { display: flex; justify-content: space-between; align-items: center; background: white; padding: 16px; border-radius: 8px; border: 2px solid #6ee7b7; margin-bottom: 16px; }
+        .total-counter .count { font-size: 32px; font-weight: bold; color: #16a34a; }
+        .scan-list { max-height: 400px; overflow-y: auto; }
+        .scan-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-radius: 8px; margin-bottom: 8px; border: 2px solid #6ee7b7; background: white; }
+        .scan-item.out { background: #fee2e2; border-color: #fca5a5; }
+        .scan-item .badge { font-family: monospace; font-weight: bold; }
+        .scan-item .out-time { color: #dc2626; font-weight: bold; font-size: 14px; margin-top: 4px; }
+        .process-paths { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .process-path-btn { padding: 12px; border: 2px solid #d1d5db; background: white; border-radius: 8px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+        .process-path-btn.active { background: #8b5cf6; color: white; border-color: #8b5cf6; transform: scale(1.05); }
+        .hc-total { background: linear-gradient(135deg, #e9d5ff 0%, #ddd6fe 100%); border: 4px solid #a855f7; border-radius: 8px; padding: 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+        .hc-total .count { font-size: 40px; font-weight: bold; color: #7c3aed; }
+        .export-btn { position: sticky; bottom: 16px; width: calc(100% - 48px); margin: 0 24px 24px; padding: 16px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .export-btn:hover { transform: scale(1.02); }
+        .export-btn.pdf { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+        .export-btn.word { background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%); }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .ocr-section { background: #dbeafe; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+        .ocr-inputs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 12px; }
+        .slack-config { background: #f0f9ff; border: 2px solid #0ea5e9; }
+        .alert { padding: 12px; border-radius: 8px; margin-top: 12px; }
+        .alert-success { background: #d1fae5; color: #065f46; border: 2px solid #6ee7b7; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 2px solid #fca5a5; }
+        .upload-options { display: flex; gap: 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 Vendor Return</h1>
+            <p>Amazon Warehouse - Daily Report System</p>
+        </div>
+
+        <!-- En-tête dynamique -->
+        <div class="section" style="background: #fef3c7; border: 2px solid #fbbf24;">
+            <h2 style="color: #92400e;">📝 Informations du rapport</h2>
+            <div id="dynamicFields"></div>
+            <button class="add-field-btn" onclick="addDynamicField()">+ Ajouter un champ</button>
+        </div>
+
+        <!-- Configuration Slack -->
+        <div class="section slack-config">
+            <h2 style="color: #0284c7;">⚙️ Configuration Slack</h2>
+            
+            <div class="input-group">
+                <label>🔗 Webhook URL Slack</label>
+                <input type="text" id="slackWebhook" placeholder="https://hooks.slack.com/services/YOUR/WEBHOOK/URL">
+                <small>Pour obtenir votre webhook : Slack → Apps → Incoming Webhooks → Add to Slack</small>
+            </div>
+
+            <div class="input-group">
+                <label>👤 Votre pseudo Slack</label>
+                <input type="text" id="slackUsername" placeholder="Ex: John Doe" value="Rapport Bot">
+            </div>
+
+            <div class="input-group">
+                <label>📢 Channel Slack</label>
+                <input type="text" id="slackChannel" placeholder="Ex: #reports ou @username" value="#daily-reports">
+            </div>
+
+            <div class="input-group">
+                <label>😊 Emoji pour le bot</label>
+                <input type="text" id="slackEmoji" placeholder="Ex: :clipboard:" value=":clipboard:">
+            </div>
+
+            <button class="btn btn-success" id="testSlackBtn">🧪 Tester la connexion Slack</button>
+            <div id="slackTestResult"></div>
+        </div>
+
+        <!-- Section 1: Équipements -->
+        <div class="section">
+            <h2>🔧 Équipements & Organisation</h2>
+            
+            <div class="toggle-row">
+                <label>QUIP donation</label>
+                <div class="toggle-control">
+                    <span class="no" id="quipDonation-no">Non</span>
+                    <div class="toggle-switch" data-field="quipDonation">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="quipDonation-yes">Oui</span>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Screenshot QUIP</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('quipPhotos')">📷 Prendre photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'quipPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-quipPhotos"></div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Offline remplis</label>
+                <div class="toggle-control">
+                    <span class="no" id="offlineRemplis-no">Non</span>
+                    <div class="toggle-switch" data-field="offlineRemplis">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="offlineRemplis-yes">Oui</span>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Moins de 2 uboat solving</label>
+                <div class="toggle-control">
+                    <span class="no" id="uboatSolving-no">Non</span>
+                    <div class="toggle-switch" data-field="uboatSolving">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="uboatSolving-yes">Oui</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Screenshot Uboat</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('uboatPhotos')">📷 Prendre photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'uboatPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-uboatPhotos"></div>
+            </div>
+
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Nombre de chariot Grading</label>
+                    <input type="number" id="chariotGrading" placeholder="10">
+                </div>
+                <div class="input-group">
+                    <label>Nombre de chariot ICQA</label>
+                    <input type="number" id="chariotICQA" placeholder="20">
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Listing donation fait</label>
+                <div class="toggle-control">
+                    <span class="no" id="listingDonation-no">Non</span>
+                    <div class="toggle-switch" data-field="listingDonation">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="listingDonation-yes">Oui</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Scanners -->
+        <div class="section">
+            <h2>📱 Scanners & Équipements</h2>
+            
+            <div class="grid-2">
+                <div class="input-group">
+                    <label>Type scanner 1</label>
+                    <input type="text" id="scannersChamp1" placeholder="Ex: Scanner Gun">
+                    <input type="number" id="scannersChamp1Quantity" placeholder="Quantité" style="margin-top: 8px;">
+                </div>
+                <div class="input-group">
+                    <label>Type scanner 2</label>
+                    <input type="text" id="scannersChamp2" placeholder="Ex: COW">
+                    <input type="number" id="scannersChamp2Quantity" placeholder="Quantité" style="margin-top: 8px;">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('scannersPhotos')">📷 Screenshot Scanners</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'scannersPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-scannersPhotos"></div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Imprimante fonctionnelle</label>
+                <div class="toggle-control">
+                    <span class="no" id="imprimanteFonctionnelle-no">Non</span>
+                    <div class="toggle-switch" data-field="imprimanteFonctionnelle">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="imprimanteFonctionnelle-yes">Oui</span>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Balance fonctionnelle</label>
+                <div class="toggle-control">
+                    <span class="no" id="balanceFonctionnelle-no">Non</span>
+                    <div class="toggle-switch" data-field="balanceFonctionnelle">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="balanceFonctionnelle-yes">Oui</span>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Cow fonctionnelle</label>
+                <div class="toggle-control">
+                    <span class="no" id="cowFonctionnelle-no">Non</span>
+                    <div class="toggle-switch" data-field="cowFonctionnelle">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="cowFonctionnelle-yes">Oui</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Photos zones -->
+        <div class="section">
+            <h2>📸 Photos Zones</h2>
+            
+            <div class="input-group">
+                <label>Photos zone Wrangle</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('wranglePhotos')">📷 Prendre photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'wranglePhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-wranglePhotos"></div>
+            </div>
+
+            <div class="input-group">
+                <label>Photos zone Pack</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('packPhotos')">📷 Prendre photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'packPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-packPhotos"></div>
+            </div>
+
+            <div class="input-group">
+                <label>Photos zone Quai</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('quaiPhotos')">📷 Prendre photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'quaiPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-quaiPhotos"></div>
+            </div>
+
+            <div class="input-group">
+                <label>Dwell traités (Rodeo)</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('dwellPhotos')">📷 Prendre photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'dwellPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-dwellPhotos"></div>
+            </div>
+        </div>
+
+        <!-- Section 4: Staffing -->
+        <div class="section">
+            <h2>📊 Données Process Path & Staffing</h2>
+
+            <div class="ocr-section">
+                <label style="font-weight: bold; font-size: 16px; margin-bottom: 12px; display: block;">Total vret night</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('vretNightPhotos')">📷 Screenshot</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'vretNightPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-vretNightPhotos"></div>
+                <div class="ocr-inputs">
+                    <div>
+                        <label>Volume</label>
+                        <input type="text" id="vretNightVol" placeholder="Volume">
+                    </div>
+                    <div>
+                        <label>Rate</label>
+                        <input type="text" id="vretNightRate" placeholder="Rate">
+                    </div>
+                </div>
+            </div>
+
+            <div class="hc-total">
+                <div>
+                    <div style="font-weight: bold; font-size: 20px;">👥 Total HC vret</div>
+                    <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">Calculé automatiquement</div>
+                </div>
+                <div class="count" id="totalHCVret">0</div>
+            </div>
+
+            <!-- Scanner Pick -->
+            <div class="scanner-section">
+                <h3 style="margin-bottom: 12px;">👤 AAs staffed in Pick</h3>
+                <div class="scanner-input">
+                    <input type="text" id="scanner-pick" placeholder="Entrez badge et cliquez Scan" inputmode="numeric">
+                    <button class="btn btn-success" onclick="scanBadge('pick')" style="font-size: 16px; padding: 14px 24px;">🔍 SCAN</button>
+                </div>
+                <div class="total-counter">
+                    <span style="font-weight: bold;">Total présent :</span>
+                    <span class="count" id="count-pick">0</span>
+                </div>
+                <div class="scan-list" id="list-pick"></div>
+            </div>
+
+            <!-- Scanner Pack -->
+            <div class="scanner-section">
+                <h3 style="margin-bottom: 12px;">👤 AAs staffed in Pack</h3>
+                <div class="scanner-input">
+                    <input type="text" id="scanner-pack" placeholder="Entrez badge et cliquez Scan" inputmode="numeric">
+                    <button class="btn btn-success" onclick="scanBadge('pack')" style="font-size: 16px; padding: 14px 24px;">🔍 SCAN</button>
+                </div>
+                <div class="total-counter">
+                    <span style="font-weight: bold;">Total présent :</span>
+                    <span class="count" id="count-pack">0</span>
+                </div>
+                <div class="scan-list" id="list-pack"></div>
+            </div>
+
+            <!-- Scanner Indirects -->
+            <div class="scanner-section">
+                <h3 style="margin-bottom: 12px;">👤 AAs staffed in Indirects</h3>
+                <div class="scanner-input">
+                    <input type="text" id="scanner-indirects" placeholder="Entrez badge et cliquez Scan" inputmode="numeric">
+                    <button class="btn btn-success" onclick="scanBadge('indirects')" style="font-size: 16px; padding: 14px 24px;">🔍 SCAN</button>
+                </div>
+                <div class="total-counter">
+                    <span style="font-weight: bold;">Total présent :</span>
+                    <span class="count" id="count-indirects">0</span>
+                </div>
+                <div class="scan-list" id="list-indirects"></div>
+            </div>
+
+            <!-- Process Paths -->
+            <div class="input-group">
+                <label style="font-weight: bold; font-size: 16px;">Process paths opened</label>
+                <div class="process-paths" id="processPaths"></div>
+            </div>
+
+            <div class="ocr-section">
+                <label style="font-weight: bold; font-size: 16px; margin-bottom: 12px; display: block;">Total units processed</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('totalUnitsPhotos')">📷 Screenshot</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'totalUnitsPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-totalUnitsPhotos"></div>
+                <div class="ocr-inputs">
+                    <div>
+                        <label>Volume</label>
+                        <input type="text" id="totalUnitsVol" placeholder="Volume">
+                    </div>
+                    <div>
+                        <label>Rate</label>
+                        <input type="text" id="totalUnitsRate" placeholder="Rate">
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>REV Screenshot</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('revPhotos')">📷 Screenshot</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'revPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-revPhotos"></div>
+            </div>
+
+            <div class="input-group">
+                <label>Trailers dwelling in Yard</label>
+                <input type="text" id="trailersDwelling" placeholder="Nombre de trailers">
+            </div>
+
+            <div class="ocr-section">
+                <label style="font-weight: bold; font-size: 16px; margin-bottom: 12px; display: block;">P1D units picked</label>
+                <div class="ocr-inputs">
+                    <div>
+                        <label>Volume</label>
+                        <input type="text" id="p1dVol" placeholder="Volume">
+                    </div>
+                    <div>
+                        <label>Rate</label>
+                        <input type="text" id="p1dRate" placeholder="Rate">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 5: Housekeeping -->
+        <div class="section">
+            <h2>🧹 Housekeeping & Hazmat</h2>
+            
+            <div class="input-group">
+                <label>Housekeeping Dock</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('housekeepingDock')">📷 Photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'housekeepingDock')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-housekeepingDock"></div>
+            </div>
+
+            <div class="input-group">
+                <label>Housekeeping Area EOS</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('housekeepingArea')">📷 Photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'housekeepingArea')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-housekeepingArea"></div>
+            </div>
+
+            <div class="input-group">
+                <label>Hazmat < 12kg</label>
+                <div class="upload-options">
+                    <button class="btn btn-primary" onclick="capturePhoto('hazmatPhotos')">📷 Photo</button>
+                    <label class="btn btn-primary file-upload-btn">
+                        📁 Importer fichier
+                        <input type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event, 'hazmatPhotos')">
+                    </label>
+                </div>
+                <div class="photo-grid" id="grid-hazmatPhotos"></div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Hazmat pesées < 12kg</label>
+                <div class="toggle-control">
+                    <span class="no" id="hazmatPesees-no">Non</span>
+                    <div class="toggle-switch" data-field="hazmatPesees">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="hazmatPesees-yes">Oui</span>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Deadwood units picked in P1D?</label>
+                <div class="toggle-control">
+                    <span class="no" id="deadwoodP1D-no">Non</span>
+                    <div class="toggle-switch" data-field="deadwoodP1D">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="deadwoodP1D-yes">Oui</span>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <label>Deadwood units stowed in P1B?</label>
+                <div class="toggle-control">
+                    <span class="no" id="deadwoodP1B-no">Non</span>
+                    <div class="toggle-switch" data-field="deadwoodP1B">
+                        <div class="slider"></div>
+                    </div>
+                    <span class="yes inactive" id="deadwoodP1B-yes">Oui</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="export-btn pdf" id="exportPdfBtn">📄 Exporter en PDF</button>
+        <button class="export-btn word" id="exportWordBtn">📝 Exporter en Word</button>
+        <button class="export-btn" id="sendSlackBtn" style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);">
+            📤 Envoyer vers Slack
+        </button>
+    </div>
+
+    <script>
+        const appData = {
+            toggles: {},
+            photos: {},
+            scans: { pick: [], pack: [], indirects: [] },
+            processPaths: [],
+            dynamicFields: []
+        };
+
+        const processPathOptions = ['Pick', 'Pack', 'Stow', 'Receive', 'Ship Dock', 'ICQA', 'Problem Solve', 'Vendor Returns', 'Hazmat', 'WHD'];
+
+        // Dynamic fields
+        function addDynamicField() {
+            const field = { label: '', value: '' };
+            appData.dynamicFields.push(field);
+            renderDynamicFields();
+        }
+
+        function removeDynamicField(index) {
+            appData.dynamicFields.splice(index, 1);
+            renderDynamicFields();
+        }
+
+        function renderDynamicFields() {
+            const container = document.getElementById('dynamicFields');
+            container.innerHTML = '';
+            appData.dynamicFields.forEach((field, idx) => {
+                const div = document.createElement('div');
+                div.className = 'dynamic-field';
+                
+                const labelInput = document.createElement('input');
+                labelInput.type = 'text';
+                labelInput.className = 'label';
+                labelInput.placeholder = 'Nom du champ (ex: Shift)';
+                labelInput.value = field.label;
+                labelInput.oninput = function() {
+                    appData.dynamicFields[idx].label = this.value;
+                };
+                
+                const valueInput = document.createElement('input');
+                valueInput.type = 'text';
+                valueInput.className = 'value';
+                valueInput.placeholder = 'Valeur';
+                valueInput.value = field.value;
+                valueInput.oninput = function() {
+                    appData.dynamicFields[idx].value = this.value;
+                };
+                
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'remove-field-btn';
+                removeBtn.textContent = '×';
+                removeBtn.onclick = function() {
+                    removeDynamicField(idx);
+                };
+                
+                div.appendChild(labelInput);
+                div.appendChild(valueInput);
+                div.appendChild(removeBtn);
+                container.appendChild(div);
+            });
+        }
+
+        // Initialize with 3 default fields
+        addDynamicField();
+        addDynamicField();
+        addDynamicField();
+
+        // Toggles
+        document.querySelectorAll('.toggle-switch[data-field]').forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                const field = this.dataset.field;
+                const isActive = this.classList.toggle('active');
+                appData.toggles[field] = isActive;
+                
+                const noSpan = document.getElementById(field + '-no');
+                const yesSpan = document.getElementById(field + '-yes');
+                
+                if (isActive) {
+                    noSpan.classList.add('inactive');
+                    noSpan.classList.remove('no');
+                    yesSpan.classList.remove('inactive');
+                    yesSpan.classList.add('yes');
+                } else {
+                    noSpan.classList.remove('inactive');
+                    noSpan.classList.add('no');
+                    yesSpan.classList.add('inactive');
+                    yesSpan.classList.remove('yes');
+                }
+            });
+        });
+
+        // Photo capture
+        function capturePhoto(field) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.capture = 'environment';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        if (!appData.photos[field]) appData.photos[field] = [];
+                        appData.photos[field].push({
+                            data: event.target.result,
+                            name: file.name,
+                            type: file.type
+                        });
+                        renderPhotos(field);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            input.click();
+        }
+
+        // File upload
+        function handleFileUpload(event, field) {
+            const files = event.target.files;
+            if (!appData.photos[field]) appData.photos[field] = [];
+            
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    appData.photos[field].push({
+                        data: e.target.result,
+                        name: file.name,
+                        type: file.type
+                    });
+                    renderPhotos(field);
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            event.target.value = '';
+        }
+
+        function renderPhotos(field) {
+            const grid = document.getElementById('grid-' + field);
+            if (!grid) return;
+            grid.innerHTML = '';
+            const photos = appData.photos[field] || [];
+            photos.forEach((photo, idx) => {
+                const div = document.createElement('div');
+                div.className = 'photo-item';
+                
+                if (photo.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = photo.data;
+                    img.alt = photo.name;
+                    div.appendChild(img);
+                } else {
+                    const fileDiv = document.createElement('div');
+                    fileDiv.style.cssText = 'width:100%;height:100px;background:#e5e7eb;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:40px;';
+                    fileDiv.textContent = '📄';
+                    div.appendChild(fileDiv);
+                }
+                
+                const fileName = document.createElement('div');
+                fileName.className = 'file-name';
+                fileName.textContent = photo.name;
+                div.appendChild(fileName);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.textContent = '×';
+                deleteBtn.onclick = function() {
+                    appData.photos[field].splice(idx, 1);
+                    renderPhotos(field);
+                };
+                div.appendChild(deleteBtn);
+                grid.appendChild(div);
+            });
+        }
+
+        // Scanner - fonction simplifiée qui MARCHE sur mobile
+        function scanBadge(type) {
+            const input = document.getElementById('scanner-' + type);
+            const badge = input.value.trim();
+            
+            if (badge === '') {
+                alert('Veuillez entrer un numero de badge');
+                return;
+            }
+            
+            appData.scans[type].push({ 
+                badge: badge, 
+                out: false, 
+                outTime: null 
+            });
+            
+            input.value = '';
+            renderScans(type);
+            updateTotalHC();
+            
+            // Garder le focus sur le champ pour scanner rapidement
+            setTimeout(() => input.focus(), 100);
+        }
+        
+        // Permettre Entrée sur clavier aussi
+        document.querySelectorAll('[id^="scanner-"]').forEach(input => {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    e.preventDefault();
+                    const type = this.id.replace('scanner-', '');
+                    scanBadge(type);
+                }
+            });
+        });
+
+        function renderScans(type) {
+            const list = document.getElementById('list-' + type);
+            if (!list) return;
+            list.innerHTML = '';
+            
+            appData.scans[type].forEach((scan, idx) => {
+                const div = document.createElement('div');
+                div.className = 'scan-item' + (scan.out ? ' out' : '');
+                
+                const leftDiv = document.createElement('div');
+                const badgeDiv = document.createElement('div');
+                badgeDiv.className = 'badge';
+                badgeDiv.textContent = scan.badge;
+                leftDiv.appendChild(badgeDiv);
+                
+                if (scan.out) {
+                    const timeDiv = document.createElement('div');
+                    timeDiv.className = 'out-time';
+                    timeDiv.textContent = 'OUT - ' + scan.outTime;
+                    leftDiv.appendChild(timeDiv);
+                }
+                
+                const rightDiv = document.createElement('div');
+                rightDiv.style.display = 'flex';
+                rightDiv.style.gap = '8px';
+                rightDiv.style.alignItems = 'center';
+                
+                const toggleDiv = document.createElement('div');
+                toggleDiv.className = 'toggle-switch' + (scan.out ? ' active' : '');
+                toggleDiv.style.width = '50px';
+                toggleDiv.style.height = '24px';
+                toggleDiv.onclick = function() {
+                    if (!scan.out) {
+                        const now = new Date();
+                        scan.out = true;
+                        scan.outTime = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                    } else {
+                        scan.out = false;
+                        scan.outTime = null;
+                    }
+                    renderScans(type);
+                    updateTotalHC();
+                };
+                const slider = document.createElement('div');
+                slider.className = 'slider';
+                slider.style.width = '18px';
+                slider.style.height = '18px';
+                slider.style.top = '3px';
+                toggleDiv.appendChild(slider);
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'btn-danger';
+                deleteBtn.textContent = '×';
+                deleteBtn.onclick = function() {
+                    appData.scans[type].splice(idx, 1);
+                    renderScans(type);
+                    updateTotalHC();
+                };
+                
+                rightDiv.appendChild(toggleDiv);
+                rightDiv.appendChild(deleteBtn);
+                
+                div.appendChild(leftDiv);
+                div.appendChild(rightDiv);
+                list.appendChild(div);
+            });
+            
+            const count = appData.scans[type].filter(s => !s.out).length;
+            document.getElementById('count-' + type).textContent = count;
+        }
+
+        function updateTotalHC() {
+            const total = ['pick', 'pack', 'indirects'].reduce((sum, type) => 
+                sum + appData.scans[type].filter(s => !s.out).length, 0);
+            document.getElementById('totalHCVret').textContent = total;
+        }
+
+        // Process paths
+        const pathsContainer = document.getElementById('processPaths');
+        processPathOptions.forEach(path => {
+            const btn = document.createElement('button');
+            btn.className = 'process-path-btn';
+            btn.textContent = path;
+            btn.onclick = function() {
+                const idx = appData.processPaths.indexOf(path);
+                if (idx > -1) {
+                    appData.processPaths.splice(idx, 1);
+                    btn.classList.remove('active');
+                } else {
+                    appData.processPaths.push(path);
+                    btn.classList.add('active');
+                }
+            };
+            pathsContainer.appendChild(btn);
+        });
+
+        // Generate report text
+        function generateReportText() {
+            let txt = '';
+            txt += '=================================================\n';
+            txt += '          VENDOR RETURN - DAILY REPORT\n';
+            txt += '=================================================\n\n';
+            
+            const date = new Date().toLocaleString('fr-FR', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric', 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            txt += 'Date: ' + date + '\n\n';
+
+            // Dynamic fields
+            if (appData.dynamicFields.length > 0) {
+                txt += '-------------------------------------------------\n';
+                txt += 'INFORMATIONS DU RAPPORT\n';
+                txt += '-------------------------------------------------\n';
+                appData.dynamicFields.forEach(field => {
+                    if (field.label && field.value) {
+                        txt += field.label + ': ' + field.value + '\n';
+                    }
+                });
+                txt += '\n';
+            }
+
+            txt += '-------------------------------------------------\n';
+            txt += '1. EQUIPEMENTS & ORGANISATION\n';
+            txt += '-------------------------------------------------\n';
+            txt += 'QUIP donation: ' + (appData.toggles.quipDonation ? 'OUI' : 'NON') + '\n';
+            txt += 'Fichiers QUIP: ' + (appData.photos.quipPhotos || []).length + ' fichier(s)\n';
+            txt += 'Offline remplis: ' + (appData.toggles.offlineRemplis ? 'OUI' : 'NON') + '\n';
+            txt += 'Moins de 2 uboat solving: ' + (appData.toggles.uboatSolving ? 'OUI' : 'NON') + '\n';
+            txt += 'Fichiers Uboat: ' + (appData.photos.uboatPhotos || []).length + ' fichier(s)\n';
+            txt += 'Chariot Grading: ' + (document.getElementById('chariotGrading').value || 'N/A') + '\n';
+            txt += 'Chariot ICQA: ' + (document.getElementById('chariotICQA').value || 'N/A') + '\n';
+            txt += 'Listing donation fait: ' + (appData.toggles.listingDonation ? 'OUI' : 'NON') + '\n\n';
+
+            txt += '-------------------------------------------------\n';
+            txt += '2. SCANNERS & EQUIPEMENTS\n';
+            txt += '-------------------------------------------------\n';
+            const scanner1 = document.getElementById('scannersChamp1').value;
+            const scanner1Qty = document.getElementById('scannersChamp1Quantity').value;
+            const scanner2 = document.getElementById('scannersChamp2').value;
+            const scanner2Qty = document.getElementById('scannersChamp2Quantity').value;
+            if (scanner1) txt += scanner1 + ': ' + (scanner1Qty || 'N/A') + '\n';
+            if (scanner2) txt += scanner2 + ': ' + (scanner2Qty || 'N/A') + '\n';
+            txt += 'Fichiers Scanners: ' + (appData.photos.scannersPhotos || []).length + ' fichier(s)\n';
+            txt += 'Imprimante fonctionnelle: ' + (appData.toggles.imprimanteFonctionnelle ? 'OUI' : 'NON') + '\n';
+            txt += 'Balance fonctionnelle: ' + (appData.toggles.balanceFonctionnelle ? 'OUI' : 'NON') + '\n';
+            txt += 'Cow fonctionnelle: ' + (appData.toggles.cowFonctionnelle ? 'OUI' : 'NON') + '\n\n';
+
+            txt += '-------------------------------------------------\n';
+            txt += '3. PHOTOS ZONES\n';
+            txt += '-------------------------------------------------\n';
+            txt += 'Zone Wrangle: ' + (appData.photos.wranglePhotos || []).length + ' fichier(s)\n';
+            txt += 'Zone Pack: ' + (appData.photos.packPhotos || []).length + ' fichier(s)\n';
+            txt += 'Zone Quai: ' + (appData.photos.quaiPhotos || []).length + ' fichier(s)\n';
+            txt += 'Dwell Rodeo: ' + (appData.photos.dwellPhotos || []).length + ' fichier(s)\n\n';
+
+            txt += '-------------------------------------------------\n';
+            txt += '4. DONNEES PROCESS PATH & STAFFING\n';
+            txt += '-------------------------------------------------\n';
+            const vretVol = document.getElementById('vretNightVol').value;
+            const vretRate = document.getElementById('vretNightRate').value;
+            txt += 'Total vret night:\n';
+            txt += '  - Volume: ' + (vretVol || 'N/A') + '\n';
+            txt += '  - Rate: ' + (vretRate || 'N/A') + '\n';
+            txt += '  - Fichiers: ' + (appData.photos.vretNightPhotos || []).length + ' fichier(s)\n\n';
+
+            const totalHC = ['pick', 'pack', 'indirects'].reduce((sum, type) => 
+                sum + appData.scans[type].filter(s => !s.out).length, 0);
+            txt += '*** TOTAL HC VRET: ' + totalHC + ' ***\n\n';
+
+            txt += 'AAs staffed in PICK:\n';
+            const pickPresent = appData.scans.pick.filter(s => !s.out).length;
+            const pickOut = appData.scans.pick.filter(s => s.out).length;
+            txt += '  Total: ' + appData.scans.pick.length + ' (Present: ' + pickPresent + ', OUT: ' + pickOut + ')\n';
+            appData.scans.pick.forEach(scan => {
+                txt += '  - ' + scan.badge;
+                if (scan.out) txt += ' (OUT - ' + scan.outTime + ')';
+                else txt += ' (Present)';
+                txt += '\n';
+            });
+            txt += '\n';
+
+            txt += 'AAs staffed in PACK:\n';
+            const packPresent = appData.scans.pack.filter(s => !s.out).length;
+            const packOut = appData.scans.pack.filter(s => s.out).length;
+            txt += '  Total: ' + appData.scans.pack.length + ' (Present: ' + packPresent + ', OUT: ' + packOut + ')\n';
+            appData.scans.pack.forEach(scan => {
+                txt += '  - ' + scan.badge;
+                if (scan.out) txt += ' (OUT - ' + scan.outTime + ')';
+                else txt += ' (Present)';
+                txt += '\n';
+            });
+            txt += '\n';
+
+            txt += 'AAs staffed in INDIRECTS:\n';
+            const indirectsPresent = appData.scans.indirects.filter(s => !s.out).length;
+            const indirectsOut = appData.scans.indirects.filter(s => s.out).length;
+            txt += '  Total: ' + appData.scans.indirects.length + ' (Present: ' + indirectsPresent + ', OUT: ' + indirectsOut + ')\n';
+            appData.scans.indirects.forEach(scan => {
+                txt += '  - ' + scan.badge;
+                if (scan.out) txt += ' (OUT - ' + scan.outTime + ')';
+                else txt += ' (Present)';
+                txt += '\n';
+            });
+            txt += '\n';
+
+            txt += 'Process paths opened: ' + (appData.processPaths.join(', ') || 'Aucun') + '\n\n';
+
+            const unitsVol = document.getElementById('totalUnitsVol').value;
+            const unitsRate = document.getElementById('totalUnitsRate').value;
+            txt += 'Total units processed:\n';
+            txt += '  - Volume: ' + (unitsVol || 'N/A') + '\n';
+            txt += '  - Rate: ' + (unitsRate || 'N/A') + '\n';
+            txt += '  - Fichiers: ' + (appData.photos.totalUnitsPhotos || []).length + ' fichier(s)\n\n';
+
+            txt += 'REV Fichiers: ' + (appData.photos.revPhotos || []).length + ' fichier(s)\n';
+
+            const trailers = document.getElementById('trailersDwelling').value;
+            txt += 'Trailers dwelling in Yard: ' + (trailers || 'N/A') + '\n\n';
+
+            const p1dVol = document.getElementById('p1dVol').value;
+            const p1dRate = document.getElementById('p1dRate').value;
+            txt += 'P1D units picked:\n';
+            txt += '  - Volume: ' + (p1dVol || 'N/A') + '\n';
+            txt += '  - Rate: ' + (p1dRate || 'N/A') + '\n\n';
+
+            txt += '-------------------------------------------------\n';
+            txt += '5. HOUSEKEEPING & HAZMAT\n';
+            txt += '-------------------------------------------------\n';
+            txt += 'Housekeeping Dock: ' + (appData.photos.housekeepingDock || []).length + ' fichier(s)\n';
+            txt += 'Housekeeping Area EOS: ' + (appData.photos.housekeepingArea || []).length + ' fichier(s)\n';
+            txt += 'Hazmat fichiers: ' + (appData.photos.hazmatPhotos || []).length + ' fichier(s)\n';
+            txt += 'Hazmat pesees < 12kg: ' + (appData.toggles.hazmatPesees ? 'OUI' : 'NON') + '\n';
+            txt += 'Deadwood units picked in P1D: ' + (appData.toggles.deadwoodP1D ? 'OUI' : 'NON') + '\n';
+            txt += 'Deadwood units stowed in P1B: ' + (appData.toggles.deadwoodP1B ? 'OUI' : 'NON') + '\n\n';
+
+            txt += '=================================================\n';
+            txt += '              FIN DU RAPPORT\n';
+            txt += '=================================================\n';
+
+            return txt;
+        }
+
+        // Export PDF avec photos en grille 4x4
+        document.getElementById('exportPdfBtn').addEventListener('click', async function() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                let y = 10;
+                const lineHeight = 6;
+                const pageHeight = 280;
+                
+                // Fonction pour ajouter du texte avec gestion de page
+                function addText(text, fontSize = 10) {
+                    if (y > pageHeight) {
+                        doc.addPage();
+                        y = 10;
+                    }
+                    doc.setFontSize(fontSize);
+                    doc.text(text, 10, y);
+                    y += lineHeight;
+                }
+                
+                // Fonction pour ajouter des photos en grille (4 par ligne)
+                function addPhotosGrid(photos, sectionName) {
+                    if (!photos || photos.length === 0) return;
+                    
+                    const imagePhotos = photos.filter(p => p.type.startsWith('image/'));
+                    if (imagePhotos.length === 0) return;
+                    
+                    // Ajouter titre de section
+                    addText('Photos ' + sectionName + ':', 11);
+                    y += 3;
+                    
+                    const imgWidth = 45;
+                    const imgHeight = 35;
+                    const margin = 3;
+                    const startX = 10;
+                    
+                    imagePhotos.forEach((photo, index) => {
+                        const col = index % 4;
+                        const row = Math.floor(index / 4);
+                        
+                        // Vérifier si on doit changer de page
+                        const neededHeight = (row + 1) * (imgHeight + margin) + 10;
+                        if (y + neededHeight > pageHeight) {
+                            doc.addPage();
+                            y = 10;
+                            addText('Photos ' + sectionName + ' (suite):', 11);
+                            y += 3;
+                        }
+                        
+                        const x = startX + col * (imgWidth + margin);
+                        const imgY = y + row * (imgHeight + margin);
+                        
+                        try {
+                            doc.addImage(photo.data, 'JPEG', x, imgY, imgWidth, imgHeight);
+                        } catch (e) {
+                            console.error('Erreur image:', e);
+                        }
+                    });
+                    
+                    // Avancer Y après toutes les images
+                    const totalRows = Math.ceil(imagePhotos.length / 4);
+                    y += totalRows * (imgHeight + margin) + 5;
+                }
+                
+                // Titre
+                doc.setFontSize(16);
+                doc.text('VENDOR RETURN - DAILY REPORT', 10, y);
+                y += 10;
+                
+                const date = new Date().toLocaleString('fr-FR', { 
+                    year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' 
+                });
+                addText('Date: ' + date);
+                y += 5;
+                
+                // Informations du rapport
+                if (appData.dynamicFields.length > 0) {
+                    addText('=== INFORMATIONS DU RAPPORT ===', 12);
+                    appData.dynamicFields.forEach(field => {
+                        if (field.label && field.value) {
+                            addText(field.label + ': ' + field.value);
+                        }
+                    });
+                    y += 3;
+                }
+                
+                // Section 1
+                addText('=== 1. EQUIPEMENTS & ORGANISATION ===', 12);
+                addText('QUIP donation: ' + (appData.toggles.quipDonation ? 'OUI' : 'NON'));
+                addPhotosGrid(appData.photos.quipPhotos, 'QUIP');
+                
+                addText('Offline remplis: ' + (appData.toggles.offlineRemplis ? 'OUI' : 'NON'));
+                addText('Moins de 2 uboat solving: ' + (appData.toggles.uboatSolving ? 'OUI' : 'NON'));
+                addPhotosGrid(appData.photos.uboatPhotos, 'Uboat');
+                
+                addText('Chariot Grading: ' + (document.getElementById('chariotGrading').value || 'N/A'));
+                addText('Chariot ICQA: ' + (document.getElementById('chariotICQA').value || 'N/A'));
+                addText('Listing donation fait: ' + (appData.toggles.listingDonation ? 'OUI' : 'NON'));
+                y += 5;
+                
+                // Section 2
+                addText('=== 2. SCANNERS & EQUIPEMENTS ===', 12);
+                const scanner1 = document.getElementById('scannersChamp1').value;
+                const scanner1Qty = document.getElementById('scannersChamp1Quantity').value;
+                const scanner2 = document.getElementById('scannersChamp2').value;
+                const scanner2Qty = document.getElementById('scannersChamp2Quantity').value;
+                if (scanner1) addText(scanner1 + ': ' + (scanner1Qty || 'N/A'));
+                if (scanner2) addText(scanner2 + ': ' + (scanner2Qty || 'N/A'));
+                addPhotosGrid(appData.photos.scannersPhotos, 'Scanners');
+                
+                addText('Imprimante fonctionnelle: ' + (appData.toggles.imprimanteFonctionnelle ? 'OUI' : 'NON'));
+                addText('Balance fonctionnelle: ' + (appData.toggles.balanceFonctionnelle ? 'OUI' : 'NON'));
+                addText('Cow fonctionnelle: ' + (appData.toggles.cowFonctionnelle ? 'OUI' : 'NON'));
+                y += 5;
+                
+                // Section 3
+                addText('=== 3. PHOTOS ZONES ===', 12);
+                addPhotosGrid(appData.photos.wranglePhotos, 'Zone Wrangle');
+                addPhotosGrid(appData.photos.packPhotos, 'Zone Pack');
+                addPhotosGrid(appData.photos.quaiPhotos, 'Zone Quai');
+                addPhotosGrid(appData.photos.dwellPhotos, 'Dwell Rodeo');
+                y += 5;
+                
+                // Section 4
+                addText('=== 4. DONNEES PROCESS PATH & STAFFING ===', 12);
+                const vretVol = document.getElementById('vretNightVol').value;
+                const vretRate = document.getElementById('vretNightRate').value;
+                addText('Total vret night - Volume: ' + (vretVol || 'N/A') + ' - Rate: ' + (vretRate || 'N/A'));
+                addPhotosGrid(appData.photos.vretNightPhotos, 'Vret Night');
+                
+                const totalHC = ['pick', 'pack', 'indirects'].reduce((sum, type) => 
+                    sum + appData.scans[type].filter(s => !s.out).length, 0);
+                addText('*** TOTAL HC VRET: ' + totalHC + ' ***', 12);
+                y += 3;
+                
+                addText('AAs staffed in PICK:');
+                const pickPresent = appData.scans.pick.filter(s => !s.out).length;
+                addText('  Total present: ' + pickPresent);
+                appData.scans.pick.forEach(scan => {
+                    if (!scan.out) addText('  - ' + scan.badge);
+                });
+                y += 2;
+                
+                addText('AAs staffed in PACK:');
+                const packPresent = appData.scans.pack.filter(s => !s.out).length;
+                addText('  Total present: ' + packPresent);
+                appData.scans.pack.forEach(scan => {
+                    if (!scan.out) addText('  - ' + scan.badge);
+                });
+                y += 2;
+                
+                addText('AAs staffed in INDIRECTS:');
+                const indirectsPresent = appData.scans.indirects.filter(s => !s.out).length;
+                addText('  Total present: ' + indirectsPresent);
+                appData.scans.indirects.forEach(scan => {
+                    if (!scan.out) addText('  - ' + scan.badge);
+                });
+                y += 3;
+                
+                addText('Process paths opened: ' + (appData.processPaths.join(', ') || 'Aucun'));
+                y += 2;
+                
+                const unitsVol = document.getElementById('totalUnitsVol').value;
+                const unitsRate = document.getElementById('totalUnitsRate').value;
+                addText('Total units processed - Volume: ' + (unitsVol || 'N/A') + ' - Rate: ' + (unitsRate || 'N/A'));
+                addPhotosGrid(appData.photos.totalUnitsPhotos, 'Total Units');
+                
+                addPhotosGrid(appData.photos.revPhotos, 'REV');
+                
+                const trailers = document.getElementById('trailersDwelling').value;
+                addText('Trailers dwelling in Yard: ' + (trailers || 'N/A'));
+                
+                const p1dVol = document.getElementById('p1dVol').value;
+                const p1dRate = document.getElementById('p1dRate').value;
+                addText('P1D units picked - Volume: ' + (p1dVol || 'N/A') + ' - Rate: ' + (p1dRate || 'N/A'));
+                y += 5;
+                
+                // Section 5
+                addText('=== 5. HOUSEKEEPING & HAZMAT ===', 12);
+                addPhotosGrid(appData.photos.housekeepingDock, 'Housekeeping Dock');
+                addPhotosGrid(appData.photos.housekeepingArea, 'Housekeeping Area EOS');
+                addPhotosGrid(appData.photos.hazmatPhotos, 'Hazmat');
+                
+                addText('Hazmat pesees < 12kg: ' + (appData.toggles.hazmatPesees ? 'OUI' : 'NON'));
+                addText('Deadwood units picked in P1D: ' + (appData.toggles.deadwoodP1D ? 'OUI' : 'NON'));
+                addText('Deadwood units stowed in P1B: ' + (appData.toggles.deadwoodP1B ? 'OUI' : 'NON'));
+                
+                const filename = 'vendor_return_' + new Date().toISOString().split('T')[0] + '.pdf';
+                doc.save(filename);
+                
+                alert('Rapport PDF genere avec succes!');
+            } catch (error) {
+                alert('Erreur lors de la generation du PDF: ' + error.message);
+                console.error(error);
+            }
+        });
+
+        // Export Word (simple text export as .txt for now - full .docx requires more complex library)
+        document.getElementById('exportWordBtn').addEventListener('click', function() {
+            try {
+                const txt = generateReportText();
+                const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const filename = 'vendor_return_' + new Date().toISOString().split('T')[0] + '.txt';
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                alert('Rapport texte genere avec succes! (Format Word complet necessite des bibliotheques supplementaires)');
+            } catch (error) {
+                alert('Erreur lors de la generation: ' + error.message);
+                console.error(error);
+            }
+        });
+
+        // Test Slack
+        document.getElementById('testSlackBtn').addEventListener('click', async function() {
+            const webhook = document.getElementById('slackWebhook').value.trim();
+            const resultDiv = document.getElementById('slackTestResult');
+            
+            if (!webhook) {
+                resultDiv.innerHTML = '<div class="alert alert-error">Veuillez entrer une URL webhook Slack</div>';
+                return;
+            }
+
+            try {
+                const response = await fetch(webhook, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: 'Test de connexion Slack - Vendor Return',
+                        username: document.getElementById('slackUsername').value,
+                        channel: document.getElementById('slackChannel').value,
+                        icon_emoji: document.getElementById('slackEmoji').value
+                    })
+                });
+
+                if (response.ok) {
+                    resultDiv.innerHTML = '<div class="alert alert-success">Connexion Slack reussie! Verifiez votre channel.</div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="alert alert-error">Erreur: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = '<div class="alert alert-error">Erreur de connexion: ' + error.message + '</div>';
+            }
+        });
+
+        // Send to Slack
+        document.getElementById('sendSlackBtn').addEventListener('click', async function() {
+            const webhook = document.getElementById('slackWebhook').value.trim();
+            
+            if (!webhook) {
+                alert('Veuillez configurer votre webhook Slack avant d\'envoyer le rapport');
+                return;
+            }
+
+            try {
+                const reportText = generateReportText();
+                
+                const response = await fetch(webhook, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: '```\n' + reportText + '\n```',
+                        username: document.getElementById('slackUsername').value,
+                        channel: document.getElementById('slackChannel').value,
+                        icon_emoji: document.getElementById('slackEmoji').value
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Rapport envoye vers Slack avec succes!');
+                } else {
+                    alert('Erreur lors de l\'envoi: ' + response.status);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
